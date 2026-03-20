@@ -1,0 +1,1653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SF Bay Area Garden Calendar</title>
+    <style>
+        /* ===== COLOR PALETTE - Muted Pastels ===== */
+        :root {
+            --bg: #f7f5f2;
+            --bg-card: #ffffff;
+            --bg-input: #fafaf8;
+            --text: #4a5568;
+            --text-light: #718096;
+            --text-dark: #2d3748;
+            --green: #b8d4c8;
+            --green-dark: #8fb8a8;
+            --blue: #b8d4e3;
+            --pink: #e3c4c4;
+            --yellow: #e3dbc0;
+            --purple: #d0c4e3;
+            --orange: #e3d0c0;
+            --mint: #c4e3d8;
+            --germ: #a8d5ba;
+            --water: #a8c5d5;
+            --fert: #d5caa8;
+            --harvest: #d5a8b8;
+            --border: #e8e4df;
+            --shadow: 0 2px 8px rgba(0,0,0,0.05);
+            --shadow-lg: 0 4px 16px rgba(0,0,0,0.08);
+            --radius: 12px;
+            --radius-sm: 8px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        /* ===== HEADER ===== */
+        header {
+            background: linear-gradient(135deg, var(--green) 0%, var(--mint) 50%, var(--blue) 100%);
+            padding: 2.5rem 2rem;
+            text-align: center;
+        }
+        header h1 { color: var(--text-dark); font-size: 2rem; font-weight: 600; }
+        header p { color: var(--text); font-size: 1rem; margin-top: 0.4rem; }
+
+        /* ===== LAYOUT ===== */
+        .container { max-width: 1200px; margin: 0 auto; padding: 2rem 1.5rem; }
+
+        /* ===== SETUP SECTION (zip + plant picker) ===== */
+        .setup-section {
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
+        .setup-section h2 {
+            font-size: 1.2rem;
+            color: var(--text-dark);
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .setup-row {
+            display: grid;
+            grid-template-columns: 280px 1fr;
+            gap: 2rem;
+            align-items: start;
+        }
+
+        /* Zip Code Input */
+        .zip-group label, .plant-group label {
+            display: block;
+            font-weight: 500;
+            color: var(--text-dark);
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+        }
+        .zip-input-wrap {
+            display: flex;
+            gap: 0.5rem;
+        }
+        .zip-input-wrap input {
+            flex: 1;
+            padding: 0.65rem 1rem;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            font-size: 1rem;
+            background: var(--bg-input);
+            color: var(--text-dark);
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .zip-input-wrap input:focus { border-color: var(--green-dark); }
+        .zip-input-wrap button {
+            padding: 0.65rem 1.2rem;
+            background: var(--green);
+            border: 1px solid var(--green-dark);
+            border-radius: var(--radius-sm);
+            color: var(--text-dark);
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.2s;
+            white-space: nowrap;
+        }
+        .zip-input-wrap button:hover { background: var(--green-dark); color: #fff; }
+        .zone-result {
+            margin-top: 0.5rem;
+            font-size: 0.85rem;
+            color: var(--text-light);
+            min-height: 1.4em;
+        }
+        .zone-result.success { color: var(--green-dark); font-weight: 500; }
+        .zone-result.error { color: #c97070; }
+
+        /* Plant Selector */
+        .plant-selector {
+            position: relative;
+        }
+        .plant-search-input {
+            width: 100%;
+            padding: 0.65rem 1rem;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            font-size: 0.95rem;
+            background: var(--bg-input);
+            color: var(--text-dark);
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .plant-search-input:focus { border-color: var(--green-dark); }
+        .plant-dropdown {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-top: none;
+            border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+            max-height: 220px;
+            overflow-y: auto;
+            z-index: 100;
+            display: none;
+            box-shadow: var(--shadow-lg);
+        }
+        .plant-dropdown.open { display: block; }
+        .plant-option {
+            padding: 0.55rem 1rem;
+            cursor: pointer;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: background 0.15s;
+        }
+        .plant-option:hover { background: var(--bg); }
+        .plant-option.selected { background: var(--green); font-weight: 500; }
+        .plant-option .emoji { font-size: 1.1rem; }
+        .plant-option .type-tag {
+            margin-left: auto;
+            font-size: 0.7rem;
+            padding: 0.15rem 0.5rem;
+            border-radius: 10px;
+            background: var(--bg);
+            color: var(--text-light);
+        }
+
+        /* Selected Plants Tags */
+        .selected-plants {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+            margin-top: 0.6rem;
+            min-height: 1.8rem;
+        }
+        .plant-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            padding: 0.3rem 0.7rem;
+            background: var(--green);
+            border-radius: 20px;
+            font-size: 0.8rem;
+            color: var(--text-dark);
+            font-weight: 500;
+        }
+        .plant-tag .remove {
+            cursor: pointer;
+            font-size: 1rem;
+            line-height: 1;
+            opacity: 0.6;
+            transition: opacity 0.15s;
+        }
+        .plant-tag .remove:hover { opacity: 1; }
+
+        /* Generate Button */
+        .generate-wrap {
+            margin-top: 1.5rem;
+            text-align: center;
+        }
+        .generate-btn {
+            padding: 0.8rem 2.5rem;
+            background: linear-gradient(135deg, var(--green), var(--mint));
+            border: 1px solid var(--green-dark);
+            border-radius: var(--radius);
+            color: var(--text-dark);
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .generate-btn:hover { transform: translateY(-1px); box-shadow: var(--shadow-lg); }
+        .generate-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+        /* ===== RESULTS ===== */
+        #results { display: none; }
+        #results.visible { display: block; }
+
+        .results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+        .results-header h2 { font-size: 1.4rem; color: var(--text-dark); }
+        .results-header .zone-badge {
+            padding: 0.4rem 1rem;
+            background: var(--blue);
+            border-radius: 20px;
+            font-size: 0.85rem;
+            color: var(--text-dark);
+            font-weight: 500;
+        }
+
+        /* ===== PLANT DETAIL CARDS ===== */
+        .plant-detail {
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            margin-bottom: 1.5rem;
+            overflow: hidden;
+        }
+        .plant-detail-header {
+            padding: 1.25rem 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+        .plant-detail-header:hover { background: var(--bg); }
+        .plant-detail-header h3 {
+            font-size: 1.2rem;
+            color: var(--text-dark);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .plant-detail-header .tags { display: flex; gap: 0.4rem; align-items: center; }
+        .tag-pill {
+            padding: 0.2rem 0.6rem;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: 500;
+        }
+        .tag-pill.veg { background: var(--orange); color: var(--text-dark); }
+        .tag-pill.herb { background: var(--mint); color: var(--text-dark); }
+        .tag-pill.indoor { background: var(--blue); color: var(--text-dark); }
+        .tag-pill.outdoor { background: var(--green); color: var(--text-dark); }
+        .tag-pill.both { background: var(--purple); color: var(--text-dark); }
+        .chevron {
+            font-size: 1.2rem;
+            color: var(--text-light);
+            transition: transform 0.3s;
+        }
+        .plant-detail.open .chevron { transform: rotate(180deg); }
+
+        .plant-detail-body {
+            display: none;
+            padding: 0 1.5rem 1.5rem;
+        }
+        .plant-detail.open .plant-detail-body { display: block; }
+
+        /* Calendar Bar */
+        .calendar-section { margin-bottom: 1.5rem; }
+        .calendar-section h4 {
+            font-size: 0.9rem;
+            color: var(--text-dark);
+            margin-bottom: 0.6rem;
+        }
+        .month-bar {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 3px;
+            margin-bottom: 0.3rem;
+        }
+        .month-cell {
+            text-align: center;
+            padding: 0.4rem 0.1rem;
+            border-radius: 4px;
+            font-size: 0.65rem;
+            font-weight: 500;
+            background: var(--bg);
+            color: var(--text-light);
+        }
+        .month-cell.active { background: var(--green); color: var(--text-dark); }
+        .month-cell.current { outline: 2px solid var(--green-dark); outline-offset: -1px; }
+        .month-labels {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 3px;
+        }
+        .month-labels span {
+            text-align: center;
+            font-size: 0.6rem;
+            color: var(--text-light);
+        }
+
+        /* Info Grid */
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 0.8rem;
+            margin-bottom: 1.5rem;
+        }
+        .info-tile {
+            background: var(--bg);
+            border-radius: var(--radius-sm);
+            padding: 0.9rem;
+        }
+        .info-tile .tile-icon {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.85rem;
+            margin-bottom: 0.4rem;
+        }
+        .info-tile .tile-icon.germ { background: var(--germ); }
+        .info-tile .tile-icon.water { background: var(--water); }
+        .info-tile .tile-icon.fert { background: var(--fert); }
+        .info-tile .tile-icon.harv { background: var(--harvest); }
+        .info-tile .tile-icon.sun { background: var(--yellow); }
+        .info-tile .tile-icon.space { background: var(--purple); }
+        .info-tile .tile-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-light);
+            margin-bottom: 0.15rem;
+        }
+        .info-tile .tile-value {
+            font-size: 0.88rem;
+            color: var(--text-dark);
+            font-weight: 500;
+        }
+        .info-tile .tile-sub {
+            font-size: 0.78rem;
+            color: var(--text-light);
+            margin-top: 0.15rem;
+        }
+
+        /* Companion Section */
+        .companions-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.8rem;
+            margin-bottom: 1.5rem;
+        }
+        .comp-box {
+            padding: 0.9rem;
+            border-radius: var(--radius-sm);
+        }
+        .comp-box.good { background: rgba(168,213,186,0.25); }
+        .comp-box.bad { background: rgba(213,168,184,0.2); }
+        .comp-box h5 {
+            font-size: 0.8rem;
+            margin-bottom: 0.4rem;
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+        .comp-box.good h5 { color: #5a9e74; }
+        .comp-box.bad h5 { color: #b07070; }
+        .comp-box ul {
+            list-style: none;
+            font-size: 0.85rem;
+            color: var(--text);
+        }
+        .comp-box li { padding: 0.15rem 0; }
+
+        /* Tips */
+        .tips-section h4 {
+            font-size: 0.9rem;
+            color: var(--text-dark);
+            margin-bottom: 0.6rem;
+        }
+        .tip-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+        }
+        .tip-list li {
+            padding: 0.6rem 0.9rem;
+            background: var(--bg);
+            border-radius: var(--radius-sm);
+            font-size: 0.85rem;
+            color: var(--text);
+        }
+        .tip-list li::before { content: "💡 "; }
+        .sf-note {
+            margin-top: 0.8rem;
+            padding: 0.7rem 0.9rem;
+            background: rgba(184,212,227,0.25);
+            border-radius: var(--radius-sm);
+            font-size: 0.85rem;
+            color: var(--text);
+            border-left: 3px solid var(--blue);
+        }
+        .sf-note::before { content: "🌁 "; }
+
+        /* ===== GROWING TIPS SECTION ===== */
+        .general-tips {
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            padding: 1.5rem;
+            margin-top: 2rem;
+        }
+        .general-tips h2 {
+            font-size: 1.2rem;
+            color: var(--text-dark);
+            margin-bottom: 1rem;
+        }
+        .tips-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 1rem;
+        }
+        .gtip-card {
+            background: var(--bg);
+            border-radius: var(--radius-sm);
+            padding: 1rem;
+        }
+        .gtip-card h4 {
+            font-size: 0.95rem;
+            color: var(--text-dark);
+            margin-bottom: 0.4rem;
+        }
+        .gtip-card p {
+            font-size: 0.85rem;
+            color: var(--text-light);
+        }
+
+        /* ===== FOOTER ===== */
+        footer {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-light);
+            font-size: 0.9rem;
+        }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 768px) {
+            header h1 { font-size: 1.5rem; }
+            .setup-row { grid-template-columns: 1fr; gap: 1.5rem; }
+            .info-grid { grid-template-columns: 1fr 1fr; }
+            .companions-row { grid-template-columns: 1fr; }
+            .container { padding: 1rem; }
+        }
+        @media (max-width: 480px) {
+            .info-grid { grid-template-columns: 1fr; }
+        }
+
+        /* Scrollbar */
+        .plant-dropdown::-webkit-scrollbar { width: 6px; }
+        .plant-dropdown::-webkit-scrollbar-track { background: var(--bg); }
+        .plant-dropdown::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+        /* Section labels */
+        .section-label {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: var(--text-light);
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+        }
+
+        /* ===== SUMMARY CALENDAR (Gantt-style) ===== */
+        .summary-calendar {
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            overflow-x: auto;
+        }
+        .summary-calendar h2 {
+            font-size: 1.2rem;
+            color: var(--text-dark);
+            margin-bottom: 0.4rem;
+        }
+        .summary-calendar .summary-sub {
+            font-size: 0.82rem;
+            color: var(--text-light);
+            margin-bottom: 1.2rem;
+        }
+        .gantt-table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 700px;
+        }
+        .gantt-table th {
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-light);
+            padding: 0.4rem 0.2rem;
+            text-align: center;
+            border-bottom: 1px solid var(--border);
+        }
+        .gantt-table th:first-child {
+            text-align: left;
+            padding-left: 0.5rem;
+            min-width: 140px;
+        }
+        .gantt-table th.current-month {
+            color: var(--green-dark);
+            font-weight: 700;
+        }
+        .gantt-table td {
+            padding: 0.3rem 0.15rem;
+            text-align: center;
+            border-bottom: 1px solid rgba(0,0,0,0.03);
+        }
+        .gantt-table td:first-child {
+            text-align: left;
+            padding-left: 0.5rem;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--text-dark);
+            white-space: nowrap;
+        }
+        .gantt-bar {
+            height: 18px;
+            border-radius: 3px;
+            margin: 0 1px;
+        }
+        .gantt-bar.plant { background: var(--green); }
+        .gantt-bar.indoor { background: var(--yellow); }
+        .gantt-bar.transplant { background: var(--blue); }
+        .gantt-bar.empty { background: transparent; }
+        .gantt-bar.current-col { outline: 2px solid var(--green-dark); outline-offset: -1px; border-radius: 3px; }
+        .gantt-legend {
+            display: flex;
+            gap: 1.5rem;
+            margin-top: 0.8rem;
+            font-size: 0.75rem;
+            color: var(--text-light);
+        }
+        .gantt-legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+        .gantt-legend-swatch {
+            width: 14px;
+            height: 10px;
+            border-radius: 2px;
+        }
+        .gantt-now-label {
+            font-size: 0.7rem;
+            color: var(--green-dark);
+            font-weight: 600;
+        }
+
+        /* ===== COMPANION GROUPS ===== */
+        .companion-groups {
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        .companion-groups h2 {
+            font-size: 1.2rem;
+            color: var(--text-dark);
+            margin-bottom: 0.4rem;
+        }
+        .companion-groups .cg-sub {
+            font-size: 0.82rem;
+            color: var(--text-light);
+            margin-bottom: 1.2rem;
+        }
+        .cg-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 1rem;
+        }
+        .cg-card {
+            background: var(--bg);
+            border-radius: var(--radius-sm);
+            padding: 1rem;
+            border-left: 4px solid var(--green);
+        }
+        .cg-card h4 {
+            font-size: 0.95rem;
+            color: var(--text-dark);
+            margin-bottom: 0.5rem;
+        }
+        .cg-plants {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.3rem;
+            margin-bottom: 0.6rem;
+        }
+        .cg-plant-pill {
+            padding: 0.2rem 0.6rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            font-size: 0.78rem;
+            color: var(--text-dark);
+            font-weight: 500;
+        }
+        .cg-note {
+            font-size: 0.8rem;
+            color: var(--text-light);
+            line-height: 1.5;
+        }
+        .cg-warnings {
+            margin-top: 1rem;
+            padding: 0.8rem;
+            background: rgba(213,168,184,0.15);
+            border-radius: var(--radius-sm);
+            border-left: 4px solid var(--harvest);
+        }
+        .cg-warnings h4 {
+            font-size: 0.9rem;
+            color: #b07070;
+            margin-bottom: 0.4rem;
+        }
+        .cg-warnings ul {
+            list-style: none;
+            font-size: 0.8rem;
+            color: var(--text);
+        }
+        .cg-warnings li {
+            padding: 0.15rem 0;
+        }
+
+        /* ===== SUMMARY STATS ===== */
+        .summary-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 0.8rem;
+            margin-bottom: 2rem;
+        }
+        .stat-card {
+            background: var(--bg-card);
+            border-radius: var(--radius-sm);
+            padding: 1rem;
+            text-align: center;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+        }
+        .stat-card .stat-num {
+            font-size: 1.6rem;
+            font-weight: 600;
+            color: var(--text-dark);
+        }
+        .stat-card .stat-label {
+            font-size: 0.75rem;
+            color: var(--text-light);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-top: 0.2rem;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>🌱 SF Bay Area Garden Calendar</h1>
+    <p>Personalized planting guide for USDA Zone 10a/10b</p>
+</header>
+
+<div class="container">
+
+    <!-- SETUP: Zip + Plant Selection -->
+    <section class="setup-section">
+        <h2>Set Up Your Garden</h2>
+        <div class="setup-row">
+            <!-- Zip Code -->
+            <div class="zip-group">
+                <label for="zipInput">Your Zip Code</label>
+                <div class="zip-input-wrap">
+                    <input type="text" id="zipInput" placeholder="e.g. 94110" maxlength="5" inputmode="numeric">
+                    <button id="zipBtn" onclick="lookupZip()">Look Up</button>
+                </div>
+                <div class="zone-result" id="zoneResult"></div>
+            </div>
+            <!-- Plant Selector -->
+            <div class="plant-group">
+                <label>Select Plants <span style="font-weight:400;color:var(--text-light)">(type to search, click to add)</span></label>
+                <div class="plant-selector">
+                    <input type="text" class="plant-search-input" id="plantSearch" placeholder="Search plants... e.g. tomato, basil, kale" autocomplete="off">
+                    <div class="plant-dropdown" id="plantDropdown"></div>
+                </div>
+                <div class="selected-plants" id="selectedPlants"></div>
+            </div>
+        </div>
+        <div class="generate-wrap">
+            <button class="generate-btn" id="generateBtn" onclick="generateCalendar()" disabled>🌿 Generate My Garden Calendar</button>
+        </div>
+    </section>
+
+    <!-- RESULTS -->
+    <section id="results">
+        <div class="results-header">
+            <h2>Your Garden Calendar</h2>
+            <span class="zone-badge" id="zoneBadge"></span>
+        </div>
+
+        <!-- Summary Stats -->
+        <div id="summaryStats"></div>
+
+        <!-- Summary Calendar (Gantt) -->
+        <div id="summaryCalendar"></div>
+
+        <!-- Companion Planting Groups -->
+        <div id="companionGroups"></div>
+
+        <!-- Companion Flower Recommendations -->
+        <div id="companionFlowers"></div>
+
+        <!-- Individual Plant Cards -->
+        <div class="section-label" style="margin-top:0.5rem;margin-bottom:1rem;">Detailed Plant Information</div>
+        <div id="plantCards"></div>
+
+        <div class="general-tips">
+            <h2>SF Bay Area Growing Tips</h2>
+            <div class="tips-cards">
+                <div class="gtip-card">
+                    <h4>☁️ Microclimates</h4>
+                    <p>SF has many microclimates. Sunny areas (Mission, Potrero Hill) are warmer; foggy areas (Sunset, Richmond) are cooler. Adjust planting times accordingly.</p>
+                </div>
+                <div class="gtip-card">
+                    <h4>🌫️ Fog Drip</h4>
+                    <p>Morning fog provides natural moisture. Reduce watering on foggy days to prevent overwatering and root rot.</p>
+                </div>
+                <div class="gtip-card">
+                    <h4>💨 Wind Protection</h4>
+                    <p>Strong afternoon winds are common. Use windbreaks or grow in protected areas. Stake tall plants well.</p>
+                </div>
+                <div class="gtip-card">
+                    <h4>🌡️ Year-Round Growing</h4>
+                    <p>SF's mild climate allows year-round gardening. Cool-season crops thrive in summer fog; warm-season crops do best in the September–October "Indian summer."</p>
+                </div>
+                <div class="gtip-card">
+                    <h4>🐌 Pest Watch</h4>
+                    <p>Slugs and snails love the moisture. Use copper tape, beer traps, or iron phosphate bait. Aphids are common — blast with water or use neem oil.</p>
+                </div>
+                <div class="gtip-card">
+                    <h4>🪴 Soil Tips</h4>
+                    <p>SF soil is often sandy. Amend with compost generously. Raised beds with quality soil mix give the best results in most neighborhoods.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+</div>
+
+<footer>🌿 Happy Gardening in the Bay Area! 🌿</footer>
+
+<script>
+// ===== SF BAY AREA ZIP CODE DATA =====
+const sfZipZones = {
+    // San Francisco
+    "94102":"10b","94103":"10b","94104":"10b","94105":"10b","94107":"10b","94108":"10b",
+    "94109":"10b","94110":"10b","94111":"10b","94112":"10b","94114":"10b","94115":"10b",
+    "94116":"10b","94117":"10b","94118":"10b","94121":"10b","94122":"10b","94123":"10b",
+    "94124":"10b","94127":"10b","94129":"10b","94130":"10b","94131":"10b","94132":"10b",
+    "94133":"10b","94134":"10b","94158":"10b",
+    // Oakland / East Bay
+    "94601":"10a","94602":"10a","94603":"10a","94605":"10a","94606":"10a","94607":"10a",
+    "94608":"10a","94609":"10a","94610":"10a","94611":"10a","94612":"10a","94613":"10a",
+    "94618":"10a","94619":"10a","94621":"10a",
+    // Berkeley
+    "94701":"10a","94702":"10a","94703":"10a","94704":"10a","94705":"10a","94706":"10a",
+    "94707":"10a","94708":"10a","94709":"10a","94710":"10a","94720":"10a",
+    // South Bay / Peninsula
+    "94010":"10a","94014":"10a","94015":"10a","94016":"10a","94017":"10a","94030":"10a",
+    "94044":"10a","94060":"10a","94061":"10a","94062":"10a","94063":"10a","94065":"10a",
+    "94066":"10a","94070":"10a","94080":"10a","94401":"10a","94402":"10a","94403":"10a",
+    "94404":"10a",
+    // San Jose area
+    "95110":"10a","95111":"10a","95112":"10a","95113":"10a","95116":"10a","95117":"10a",
+    "95118":"10a","95119":"10a","95120":"9b","95121":"10a","95122":"10a","95123":"10a",
+    "95124":"10a","95125":"10a","95126":"10a","95127":"10a","95128":"10a","95129":"10a",
+    "95130":"10a","95131":"10a","95132":"10a","95133":"10a","95134":"10a","95135":"9b",
+    "95136":"10a","95138":"10a","95139":"10a","95148":"10a",
+    // Marin
+    "94901":"10a","94903":"10a","94904":"10a","94920":"10a","94925":"10a","94930":"10a",
+    "94937":"10a","94939":"10a","94941":"10a","94945":"10a","94947":"10a","94949":"10a",
+    "94960":"10a","94965":"10a",
+    // Daly City / SSF
+    "94002":"10a","94005":"10a","94011":"10a","94013":"10a","94019":"10a",
+    // Fremont / Hayward
+    "94536":"10a","94538":"10a","94539":"9b","94541":"10a","94542":"10a","94544":"10a",
+    "94545":"10a","94546":"10a","94550":"9b","94551":"9b","94552":"10a","94555":"10a",
+    "94560":"10a","94566":"9b","94568":"9b","94577":"10a","94578":"10a","94579":"10a",
+    "94580":"10a","94586":"9b","94587":"10a","94588":"9b",
+    // Palo Alto / Mountain View / Sunnyvale
+    "94022":"10a","94024":"10a","94040":"10a","94041":"10a","94043":"10a","94085":"10a",
+    "94086":"10a","94087":"10a","94089":"10a","94301":"10a","94303":"10a","94304":"10a",
+    "94305":"10a","94306":"10a",
+    // Santa Cruz area
+    "95060":"10a","95062":"10a","95064":"10a","95065":"9b","95066":"9b",
+    // Walnut Creek / Concord / Pleasant Hill
+    "94507":"9b","94509":"9b","94517":"9b","94518":"9b","94519":"9b","94520":"9b",
+    "94521":"9b","94523":"9b","94525":"9b","94526":"9b","94527":"9b","94528":"9b",
+    "94530":"10a","94531":"9b","94547":"10a","94553":"9b","94556":"9b","94561":"9b",
+    "94563":"9b","94564":"10a","94565":"9b","94572":"9b","94575":"9b","94583":"9b",
+    "94595":"9b","94596":"9b","94597":"9b","94598":"9b",
+    // Napa / Sonoma
+    "94558":"9b","94559":"9b","94574":"9b","94503":"9b","94510":"9b","94533":"9b",
+    "94534":"9b","94535":"9b","94585":"9b","94589":"9b","94590":"10a","94591":"10a",
+    "95401":"9b","95403":"9b","95404":"9b","95405":"9b","95407":"9b","95409":"9b",
+    "95425":"9b","95448":"9b","95452":"9b","95476":"9b",
+};
+
+// ===== PLANT DATABASE =====
+const plants = [
+    {
+        id:1, name:"Tomatoes", emoji:"🍅", type:"vegetable", location:"both", sowMethod:"indoor",
+        germination:"5–10 days", germTemp:"70–80°F", daysToHarvest:"60–85 days from transplant",
+        watering:"1–2 in/week", waterFreq:"Every 2–3 days, deep soak",
+        fertilizer:"10-10-10 or tomato-specific", fertFreq:"Every 2 weeks after flowering", fertAmt:"1 tbsp/plant",
+        sun:"Full sun (6–8 hrs)", spacing:"24–36 in apart",
+        plantingMonths:[2,3,4,5,8,9],
+        companions:{good:["Basil","Carrots","Parsley","Marigolds","Peppers"],bad:["Brassicas","Fennel","Corn"]},
+        tips:["Plant in Sept for best results during 'Indian Summer'","Choose fog-tolerant varieties like 'Stupice' or 'Early Girl'","Stake well — SF winds are no joke","Morning sun essential; afternoon shade OK in warmer areas","Mulch heavily to retain soil warmth"],
+        sfNote:"SF's cool summers challenge tomatoes. Focus on early-maturing, cool-tolerant varieties. Sunniest spot wins."
+    },
+    {
+        id:2, name:"Lettuce", emoji:"🥬", type:"vegetable", location:"both", sowMethod:"either",
+        germination:"2–10 days", germTemp:"60–70°F", daysToHarvest:"45–60 days",
+        watering:"1 in/week", waterFreq:"Every 2–3 days, keep moist",
+        fertilizer:"Balanced liquid fertilizer", fertFreq:"Every 3–4 weeks", fertAmt:"Half strength",
+        sun:"Partial to full sun (3–6 hrs)", spacing:"6–12 in apart",
+        plantingMonths:[0,1,2,3,4,7,8,9,10,11],
+        companions:{good:["Carrots","Radishes","Strawberries","Chives","Garlic"],bad:["Celery"]},
+        tips:["Grows nearly year-round in SF","Fog provides natural moisture — reduce watering on foggy days","Succession plant every 2 weeks for continuous harvest","Bolt-resistant varieties handle occasional warm spells","Great for containers on foggy balconies"],
+        sfNote:"Lettuce thrives in SF! Cool, foggy climate prevents bolting and produces tender, sweet leaves."
+    },
+    {
+        id:3, name:"Kale", emoji:"🥗", type:"vegetable", location:"outdoor", sowMethod:"either",
+        germination:"5–10 days", germTemp:"55–75°F", daysToHarvest:"55–75 days",
+        watering:"1–1.5 in/week", waterFreq:"Every 3–4 days",
+        fertilizer:"Nitrogen-rich fertilizer", fertFreq:"Monthly", fertAmt:"1 tbsp/plant",
+        sun:"Full to partial sun (4–6 hrs)", spacing:"18–24 in apart",
+        plantingMonths:[0,1,2,3,4,5,6,7,8,9,10,11],
+        companions:{good:["Beets","Celery","Cucumbers","Herbs","Onions","Potatoes"],bad:["Strawberries","Tomatoes"]},
+        tips:["Plant any time of year in SF","Frost improves flavor (converts starches to sugars)","Harvest outer leaves first, let center keep growing","Lacinato (Dinosaur) kale is especially well-suited","Can produce for 1–2 years in SF's mild climate"],
+        sfNote:"One of the best vegetables for SF. Thrives in cool, foggy conditions year-round."
+    },
+    {
+        id:4, name:"Peppers", emoji:"🫑", type:"vegetable", location:"both", sowMethod:"indoor",
+        germination:"10–14 days", germTemp:"75–85°F", daysToHarvest:"60–90 days from transplant",
+        watering:"1–2 in/week", waterFreq:"Every 2–3 days",
+        fertilizer:"Low nitrogen, high phosphorus", fertFreq:"Every 2–3 weeks after flowering", fertAmt:"1 tbsp/plant",
+        sun:"Full sun (6–8 hrs)", spacing:"18–24 in apart",
+        plantingMonths:[2,3,4,8,9],
+        companions:{good:["Tomatoes","Basil","Carrots","Onions","Spinach"],bad:["Fennel","Kohlrabi","Brassicas"]},
+        tips:["Start indoors — they need warmth to germinate","Plant in sunniest, most protected spot","Black plastic mulch helps warm soil","Choose smaller, fast-maturing varieties","Container growing lets you chase the sun"],
+        sfNote:"Challenging in SF's cool climate. Best in containers you can move to sunny spots."
+    },
+    {
+        id:5, name:"Zucchini", emoji:"🥒", type:"vegetable", location:"outdoor", sowMethod:"direct",
+        germination:"4–7 days", germTemp:"70–95°F", daysToHarvest:"45–65 days",
+        watering:"1–2 in/week", waterFreq:"Every 2–3 days at base",
+        fertilizer:"Balanced 10-10-10", fertFreq:"Every 3–4 weeks", fertAmt:"1 tbsp/plant",
+        sun:"Full sun (6–8 hrs)", spacing:"36–48 in apart",
+        plantingMonths:[3,4,5,6],
+        companions:{good:["Corn","Beans","Radishes","Nasturtiums","Marigolds"],bad:["Potatoes","Pumpkins"]},
+        tips:["Plant in warmest part of garden with wind protection","Hand pollinate if bees are scarce in fog","Harvest at 6–8 inches for best flavor","Watch for powdery mildew in foggy conditions","One plant produces abundantly — don't overplant!"],
+        sfNote:"Needs the warmest microclimate. Mission and Potrero Hill areas have best success."
+    },
+    {
+        id:6, name:"Carrots", emoji:"🥕", type:"vegetable", location:"both", sowMethod:"direct",
+        germination:"14–21 days", germTemp:"55–75°F", daysToHarvest:"70–80 days",
+        watering:"1 in/week", waterFreq:"Keep soil consistently moist",
+        fertilizer:"Low nitrogen, high phosphorus/potassium", fertFreq:"Once at planting, once mid-season", fertAmt:"Light application",
+        sun:"Full to partial sun (4–6 hrs)", spacing:"2–3 in apart",
+        plantingMonths:[1,2,3,4,5,6,7,8,9],
+        companions:{good:["Lettuce","Onions","Tomatoes","Rosemary","Sage"],bad:["Dill","Parsnips"]},
+        tips:["SF's sandy soil is perfect for straight carrots","Keep surface moist during long germination","Thin seedlings to 2 in apart","Shorter varieties work well in containers","Flavor improves after light frost"],
+        sfNote:"Excellent SF crop. Cool weather produces sweet, crisp carrots."
+    },
+    {
+        id:7, name:"Beans (Bush)", emoji:"🫘", type:"vegetable", location:"outdoor", sowMethod:"direct",
+        germination:"7–14 days", germTemp:"60–85°F", daysToHarvest:"50–60 days",
+        watering:"1 in/week", waterFreq:"Every 3–4 days",
+        fertilizer:"Low nitrogen (beans fix their own)", fertFreq:"Light at planting only", fertAmt:"Minimal",
+        sun:"Full sun (6–8 hrs)", spacing:"4–6 in apart",
+        plantingMonths:[3,4,5,6,7],
+        companions:{good:["Corn","Squash","Carrots","Cucumbers","Cabbage"],bad:["Onions","Garlic","Fennel"]},
+        tips:["Direct sow — beans don't transplant well","Inoculate seeds with rhizobium for better nitrogen fixing","Pick frequently to encourage more production","Bush varieties handle SF wind better than pole beans","Avoid overhead watering to prevent disease"],
+        sfNote:"Bush beans are more reliable than pole beans in SF's wind. Plant in protected areas."
+    },
+    {
+        id:8, name:"Peas", emoji:"🫛", type:"vegetable", location:"outdoor", sowMethod:"direct",
+        germination:"7–14 days", germTemp:"40–75°F", daysToHarvest:"60–70 days",
+        watering:"1 in/week", waterFreq:"Every 3–4 days",
+        fertilizer:"Low nitrogen", fertFreq:"Light at planting", fertAmt:"Minimal — peas fix nitrogen",
+        sun:"Full to partial sun (4–6 hrs)", spacing:"2–4 in apart",
+        plantingMonths:[0,1,2,8,9,10],
+        companions:{good:["Carrots","Radishes","Turnips","Cucumbers","Beans"],bad:["Onions","Garlic"]},
+        tips:["Perfect cool-season crop for SF","Provide support even for 'bush' varieties","Plant in fall for winter/spring harvest","Snow peas and snap peas are most productive","Succession plant every 2 weeks"],
+        sfNote:"Peas love SF's cool weather! One of the most reliable crops for foggy gardens."
+    },
+    {
+        id:9, name:"Spinach", emoji:"🥬", type:"vegetable", location:"both", sowMethod:"either",
+        germination:"7–14 days", germTemp:"50–70°F", daysToHarvest:"40–50 days",
+        watering:"1–1.5 in/week", waterFreq:"Keep consistently moist",
+        fertilizer:"Nitrogen-rich fertilizer", fertFreq:"Every 2–3 weeks", fertAmt:"Light application",
+        sun:"Partial to full sun (3–5 hrs)", spacing:"4–6 in apart",
+        plantingMonths:[0,1,2,3,8,9,10,11],
+        companions:{good:["Strawberries","Peas","Beans","Brassicas","Eggplant"],bad:["Potatoes"]},
+        tips:["Thrives in SF's cool, foggy climate","Bolts quickly in warmth — plant in shade during warm spells","Harvest outer leaves for continuous production","New Zealand spinach is a heat-tolerant alternative","Rich in iron — great for foggy-day nutrition!"],
+        sfNote:"Spinach is a superstar in SF gardens. Cool temps prevent bolting and produce tender leaves."
+    },
+    {
+        id:10, name:"Broccoli", emoji:"🥦", type:"vegetable", location:"outdoor", sowMethod:"indoor",
+        germination:"5–10 days", germTemp:"65–75°F", daysToHarvest:"70–100 days",
+        watering:"1–1.5 in/week", waterFreq:"Every 2–3 days",
+        fertilizer:"Nitrogen-rich fertilizer", fertFreq:"Every 3–4 weeks", fertAmt:"1 tbsp/plant",
+        sun:"Full sun (6+ hrs)", spacing:"18–24 in apart",
+        plantingMonths:[0,1,6,7,8,9],
+        companions:{good:["Beets","Celery","Potatoes","Onions","Herbs"],bad:["Tomatoes","Strawberries","Peppers"]},
+        tips:["Excellent SF crop — loves cool weather","Start indoors 6–8 weeks before transplanting","Harvest main head when tight, before flowering","Side shoots continue producing after main harvest","Floating row covers protect from cabbage moths"],
+        sfNote:"Broccoli thrives in SF! Plant in late summer for fall/winter harvest."
+    },
+    {
+        id:11, name:"Garlic", emoji:"🧄", type:"vegetable", location:"outdoor", sowMethod:"direct",
+        germination:"7–14 days", germTemp:"50–65°F", daysToHarvest:"8–9 months",
+        watering:"0.5–1 in/week", waterFreq:"Every 4–5 days",
+        fertilizer:"Balanced fertilizer", fertFreq:"Monthly during growing season", fertAmt:"Light application",
+        sun:"Full sun (6+ hrs)", spacing:"4–6 in apart",
+        plantingMonths:[9,10,11],
+        companions:{good:["Tomatoes","Peppers","Brassicas","Carrots","Fruit trees"],bad:["Beans","Peas","Asparagus"]},
+        tips:["Plant in fall for summer harvest","Softneck varieties store longer than hardneck","Stop watering 2 weeks before harvest","Cure in dry, shaded area for 2–3 weeks","Save largest cloves for replanting"],
+        sfNote:"Garlic grows beautifully in SF. Plant October–November for July harvest."
+    },
+    {
+        id:12, name:"Radishes", emoji:"🔴", type:"vegetable", location:"both", sowMethod:"direct",
+        germination:"3–7 days", germTemp:"55–75°F", daysToHarvest:"25–35 days",
+        watering:"1 in/week", waterFreq:"Keep soil consistently moist",
+        fertilizer:"Usually not needed", fertFreq:"Light if needed", fertAmt:"Very light",
+        sun:"Full to partial sun (4–6 hrs)", spacing:"1–2 in apart",
+        plantingMonths:[0,1,2,3,4,8,9,10,11],
+        companions:{good:["Carrots","Lettuce","Peas","Cucumbers","Spinach"],bad:["Hyssop"]},
+        tips:["Fastest vegetable to harvest — great for beginners","Succession plant every week for continuous harvest","Don't let them get too large or they become pithy","Great for intercropping between slower vegetables","Daikon radishes need longer growing time"],
+        sfNote:"Quick and easy in SF! Perfect for impatient gardeners and filling gaps."
+    },
+    {
+        id:13, name:"Green Onions", emoji:"🧅", type:"vegetable", location:"both", sowMethod:"either",
+        germination:"7–14 days", germTemp:"60–75°F", daysToHarvest:"60–80 days",
+        watering:"1 in/week", waterFreq:"Keep soil moist",
+        fertilizer:"Balanced fertilizer", fertFreq:"Every 3–4 weeks", fertAmt:"Light application",
+        sun:"Full to partial sun (4–6 hrs)", spacing:"1–2 in apart",
+        plantingMonths:[0,1,2,3,4,5,6,7,8,9,10,11],
+        companions:{good:["Carrots","Lettuce","Tomatoes","Brassicas","Beets"],bad:["Beans","Peas"]},
+        tips:["Can regrow from kitchen scraps!","Plant year-round in SF","Harvest when pencil-thick","Great for containers and small spaces","Bunching onions don't form bulbs"],
+        sfNote:"Green onions grow year-round in SF. One of the easiest vegetables to grow!"
+    },
+    {
+        id:14, name:"Chard", emoji:"🌿", type:"vegetable", location:"both", sowMethod:"either",
+        germination:"7–14 days", germTemp:"50–85°F", daysToHarvest:"50–60 days",
+        watering:"1–1.5 in/week", waterFreq:"Every 2–3 days",
+        fertilizer:"Balanced fertilizer", fertFreq:"Every 3–4 weeks", fertAmt:"1 tbsp/plant",
+        sun:"Full to partial sun (4–6 hrs)", spacing:"8–12 in apart",
+        plantingMonths:[0,1,2,3,4,5,6,7,8,9,10,11],
+        companions:{good:["Beans","Cabbage","Onions","Lettuce"],bad:["Corn","Cucumbers"]},
+        tips:["Rainbow chard adds beautiful color to the garden","Harvest outer leaves, let center keep growing","Extremely cold-tolerant — grows year-round in SF","One of the most nutritious greens you can grow","Stems and leaves can be cooked separately"],
+        sfNote:"Chard is a year-round superstar in SF. Beautiful, productive, and nearly indestructible."
+    },
+    {
+        id:15, name:"Basil", emoji:"🌿", type:"herb", location:"both", sowMethod:"indoor",
+        germination:"5–10 days", germTemp:"70–75°F", daysToHarvest:"60–90 days",
+        watering:"1 in/week", waterFreq:"When top inch is dry",
+        fertilizer:"Balanced liquid fertilizer", fertFreq:"Every 4–6 weeks", fertAmt:"Half strength",
+        sun:"Full sun (6–8 hrs)", spacing:"12–18 in apart",
+        plantingMonths:[3,4,5,6,7,8],
+        companions:{good:["Tomatoes","Peppers","Oregano","Chamomile"],bad:["Sage","Rue"]},
+        tips:["Needs warmth — grow indoors or in sunniest spot","Pinch flowers to encourage leaf production","Harvest from top to promote bushy growth","Genovese is classic; Thai basil is more cold-tolerant","Bring indoors when temps drop below 50°F"],
+        sfNote:"Challenging outdoors in foggy areas. Grows well indoors on sunny windowsills."
+    },
+    {
+        id:16, name:"Cilantro", emoji:"🌿", type:"herb", location:"both", sowMethod:"direct",
+        germination:"7–10 days", germTemp:"55–68°F", daysToHarvest:"45–70 days",
+        watering:"1 in/week", waterFreq:"Keep soil moist",
+        fertilizer:"Balanced fertilizer", fertFreq:"Every 4–6 weeks", fertAmt:"Light application",
+        sun:"Partial to full sun (3–6 hrs)", spacing:"6–8 in apart",
+        plantingMonths:[0,1,2,3,8,9,10,11],
+        companions:{good:["Tomatoes","Spinach","Peppers","Beans"],bad:["Fennel","Lavender"]},
+        tips:["Bolts quickly in heat — perfect for SF's cool climate","Succession plant every 2–3 weeks","Let some plants go to seed for coriander","Slow-bolt varieties extend harvest","Self-seeds readily in SF gardens"],
+        sfNote:"Cilantro loves SF! Cool weather prevents bolting. One of the easiest herbs here."
+    },
+    {
+        id:17, name:"Mint", emoji:"🌿", type:"herb", location:"both", sowMethod:"transplant",
+        germination:"10–15 days", germTemp:"65–75°F", daysToHarvest:"90 days to full size",
+        watering:"1–2 in/week", waterFreq:"Keep soil moist",
+        fertilizer:"Balanced fertilizer", fertFreq:"Monthly during growing season", fertAmt:"Light application",
+        sun:"Partial to full sun (3–6 hrs)", spacing:"18–24 in apart",
+        plantingMonths:[2,3,4,5,6,7,8],
+        companions:{good:["Tomatoes","Cabbage","Peas"],bad:["Parsley","Chamomile"]},
+        tips:["ALWAYS grow in containers — extremely invasive","Thrives in SF's cool, moist climate","Cut back regularly to prevent legginess","Many varieties: spearmint, peppermint, chocolate mint","Great for shady spots where other herbs struggle"],
+        sfNote:"Mint goes crazy in SF! Definitely contain it or it will take over your garden."
+    },
+    {
+        id:18, name:"Rosemary", emoji:"🌿", type:"herb", location:"outdoor", sowMethod:"transplant",
+        germination:"14–21 days", germTemp:"65–70°F", daysToHarvest:"Ongoing once established",
+        watering:"Every 1–2 weeks", waterFreq:"Allow soil to dry between waterings",
+        fertilizer:"Light balanced fertilizer", fertFreq:"Once in spring", fertAmt:"Very light — prefers poor soil",
+        sun:"Full sun (6+ hrs)", spacing:"24–36 in apart",
+        plantingMonths:[2,3,4,8,9],
+        companions:{good:["Sage","Beans","Cabbage","Carrots"],bad:["Cucumbers","Pumpkins"]},
+        tips:["Mediterranean native — loves SF's climate","Excellent drainage is essential","Can grow into a large shrub over time","Prostrate varieties great for slopes","Attracts beneficial pollinators"],
+        sfNote:"Rosemary thrives in SF! Once established, nearly indestructible. Great for xeriscaping."
+    },
+    {
+        id:19, name:"Thyme", emoji:"🌿", type:"herb", location:"both", sowMethod:"transplant",
+        germination:"14–21 days", germTemp:"60–70°F", daysToHarvest:"Ongoing once established",
+        watering:"Every 1–2 weeks", waterFreq:"Allow to dry between waterings",
+        fertilizer:"Light balanced fertilizer", fertFreq:"Once in spring", fertAmt:"Very light",
+        sun:"Full sun (6+ hrs)", spacing:"12–18 in apart",
+        plantingMonths:[2,3,4,8,9],
+        companions:{good:["Cabbage","Tomatoes","Eggplant","Strawberries"],bad:["Basil","Cilantro"]},
+        tips:["Excellent drainage is crucial","Many varieties: lemon, orange, caraway","Trim after flowering to maintain shape","Great for rock gardens and borders","Perennial — comes back year after year"],
+        sfNote:"Thyme loves SF's Mediterranean-like climate. Plant once and enjoy for years."
+    },
+    {
+        id:20, name:"Parsley", emoji:"🌿", type:"herb", location:"both", sowMethod:"indoor",
+        germination:"14–28 days", germTemp:"50–85°F", daysToHarvest:"70–90 days",
+        watering:"1–2 in/week", waterFreq:"Keep soil moist",
+        fertilizer:"Balanced fertilizer", fertFreq:"Every 4–6 weeks", fertAmt:"Light application",
+        sun:"Full to partial sun (4–6 hrs)", spacing:"6–10 in apart",
+        plantingMonths:[1,2,3,4,7,8,9],
+        companions:{good:["Tomatoes","Asparagus","Corn","Roses"],bad:["Lettuce","Mint"]},
+        tips:["Soak seeds overnight to speed germination","Biennial — flowers second year then dies","Flat-leaf (Italian) has stronger flavor","Curly parsley is more decorative","Attracts beneficial swallowtail butterflies"],
+        sfNote:"Parsley grows well in SF. Start indoors for faster germination."
+    },
+    {
+        id:21, name:"Chives", emoji:"🌿", type:"herb", location:"both", sowMethod:"either",
+        germination:"10–14 days", germTemp:"60–70°F", daysToHarvest:"60 days, then ongoing",
+        watering:"1 in/week", waterFreq:"Keep soil moist",
+        fertilizer:"Balanced fertilizer", fertFreq:"Monthly during growing season", fertAmt:"Light application",
+        sun:"Full to partial sun (4–6 hrs)", spacing:"6–8 in apart",
+        plantingMonths:[2,3,4,8,9],
+        companions:{good:["Carrots","Tomatoes","Roses","Grapes"],bad:["Beans","Peas"]},
+        tips:["Cut to 2 inches above soil to harvest","Divide clumps every 3–4 years","Purple flowers are edible and beautiful","Deters aphids and Japanese beetles","Garlic chives have flat leaves and white flowers"],
+        sfNote:"Chives are perennial and thrive in SF. Great for borders and containers."
+    },
+    {
+        id:22, name:"Oregano", emoji:"🌿", type:"herb", location:"both", sowMethod:"transplant",
+        germination:"7–14 days", germTemp:"60–70°F", daysToHarvest:"Ongoing once established",
+        watering:"Every 1–2 weeks", waterFreq:"Allow to dry between waterings",
+        fertilizer:"Light balanced fertilizer", fertFreq:"Once in spring", fertAmt:"Very light",
+        sun:"Full sun (6+ hrs)", spacing:"12–18 in apart",
+        plantingMonths:[3,4,5,8,9],
+        companions:{good:["Peppers","Tomatoes","Squash","Beans"],bad:["Mint"]},
+        tips:["Greek oregano has the strongest flavor","Trim regularly to prevent woodiness","Flavor is strongest just before flowering","Spreads readily — may need containment","Excellent for Mediterranean dishes"],
+        sfNote:"Oregano loves SF's climate. Once established, very low maintenance."
+    },
+    {
+        id:23, name:"Sage", emoji:"🌿", type:"herb", location:"outdoor", sowMethod:"transplant",
+        germination:"10–21 days", germTemp:"60–70°F", daysToHarvest:"75 days, then ongoing",
+        watering:"Every 1–2 weeks", waterFreq:"Allow to dry between waterings",
+        fertilizer:"Light balanced fertilizer", fertFreq:"Once in spring", fertAmt:"Very light",
+        sun:"Full sun (6+ hrs)", spacing:"18–24 in apart",
+        plantingMonths:[3,4,8,9],
+        companions:{good:["Rosemary","Cabbage","Carrots","Tomatoes"],bad:["Cucumbers","Onions"]},
+        tips:["Excellent drainage essential","Prune after flowering to maintain shape","Replace plants every 4–5 years","Many ornamental varieties available","Attracts bees and butterflies"],
+        sfNote:"Sage thrives in SF's Mediterranean climate. Beautiful purple flowers in spring."
+    },
+    {
+        id:24, name:"Lavender", emoji:"💜", type:"herb", location:"outdoor", sowMethod:"transplant",
+        germination:"14–28 days", germTemp:"65–70°F", daysToHarvest:"Ongoing once established",
+        watering:"Every 1–2 weeks", waterFreq:"Allow to dry completely",
+        fertilizer:"Rarely needed", fertFreq:"Once in spring if at all", fertAmt:"Very light — prefers poor soil",
+        sun:"Full sun (6+ hrs)", spacing:"12–18 in apart",
+        plantingMonths:[3,4,8,9],
+        companions:{good:["Rosemary","Thyme","Sage","Oregano"],bad:["Mint","Impatiens"]},
+        tips:["Must have excellent drainage","Don't overwater — drought tolerant once established","Prune after flowering, never into old wood","English lavender most fragrant","Spanish lavender more tolerant of humidity"],
+        sfNote:"Lavender loves SF's dry summers. Plant in raised beds or slopes for drainage."
+    },
+    {
+        id:25, name:"Dill", emoji:"🌿", type:"herb", location:"outdoor", sowMethod:"direct",
+        germination:"10–14 days", germTemp:"60–70°F", daysToHarvest:"40–60 days (leaves), 85–115 (seeds)",
+        watering:"1–2 in/week", waterFreq:"Keep soil moist",
+        fertilizer:"Balanced fertilizer", fertFreq:"Every 4–6 weeks", fertAmt:"Light application",
+        sun:"Full sun (6+ hrs)", spacing:"12–18 in apart",
+        plantingMonths:[2,3,4,5,8,9],
+        companions:{good:["Cabbage","Lettuce","Onions","Cucumbers"],bad:["Carrots","Tomatoes"]},
+        tips:["Direct sow — doesn't transplant well","Succession plant for continuous harvest","Let some go to seed for self-sowing","Attracts beneficial insects","Both leaves (dill weed) and seeds are useful"],
+        sfNote:"Dill grows well in SF's cool climate. Great companion for cucumbers."
+    },
+    {
+        id:26, name:"Strawberries", emoji:"🍓", type:"vegetable", location:"both", sowMethod:"transplant",
+        germination:"14–28 days (from seed)", germTemp:"60–75°F", daysToHarvest:"4–6 weeks after flowering (from transplants)",
+        watering:"1–1.5 in/week", waterFreq:"Every 2–3 days, keep moist",
+        fertilizer:"Balanced 10-10-10", fertFreq:"Monthly during growing season", fertAmt:"1 tbsp/plant",
+        sun:"Full sun (6+ hrs)", spacing:"12–18 in apart",
+        plantingMonths:[1,2,3,8,9,10],
+        companions:{good:["Lettuce","Spinach","Beans","Thyme","Borage"],bad:["Brassicas","Fennel"]},
+        tips:["Day-neutral varieties produce year-round in SF","Runners can be transplanted to expand your patch","Mulch with straw to keep fruit clean","Protect from birds with netting","Replace plants every 3 years for best production"],
+        sfNote:"Strawberries love SF's mild climate. Day-neutral varieties like 'Albion' produce almost year-round."
+    },
+    {
+        id:27, name:"Potatoes", emoji:"🥔", type:"vegetable", location:"outdoor", sowMethod:"direct",
+        germination:"14–21 days", germTemp:"45–65°F", daysToHarvest:"70–120 days",
+        watering:"1–2 in/week", waterFreq:"Every 3–4 days, consistent moisture",
+        fertilizer:"5-10-10 (low nitrogen)", fertFreq:"At planting and when plants are 6 in tall", fertAmt:"1 tbsp/plant",
+        sun:"Full sun (6+ hrs)", spacing:"12 in apart, rows 30 in",
+        plantingMonths:[1,2,3],
+        companions:{good:["Beans","Corn","Cabbage","Horseradish","Marigolds"],bad:["Tomatoes","Squash","Cucumbers"]},
+        tips:["Hill soil around stems as they grow","Stop watering when foliage dies back","Cure in cool, dark place for 2 weeks","Don't plant where tomatoes grew last year","Grow in bags or containers for easy harvest"],
+        sfNote:"Potatoes do well in SF's cool climate. Plant in February–March for summer harvest."
+    },
+    {
+        id:28, name:"Cucumbers", emoji:"🥒", type:"vegetable", location:"both", sowMethod:"indoor",
+        germination:"3–10 days", germTemp:"70–90°F", daysToHarvest:"50–70 days",
+        watering:"1–2 in/week", waterFreq:"Every 1–2 days, keep consistently moist",
+        fertilizer:"Balanced 10-10-10", fertFreq:"Every 2 weeks after flowering", fertAmt:"1 tbsp/plant",
+        sun:"Full sun (6–8 hrs)", spacing:"36–48 in apart",
+        plantingMonths:[3,4,5,6],
+        companions:{good:["Beans","Corn","Peas","Radishes","Dill","Sunflowers"],bad:["Potatoes","Melons","Sage"]},
+        tips:["Need warmth — start indoors or wait for warm spell","Trellis to save space and improve air circulation","Pick frequently to encourage more fruit","Watch for powdery mildew in foggy conditions","Bush varieties work well in containers"],
+        sfNote:"Cucumbers need SF's warmest spots. Try bush varieties in containers on a sunny patio."
+    }
+];
+
+// ===== MONTH NAMES =====
+const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const MONTHS_FULL = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+
+// ===== STATE =====
+let selectedZone = null;
+let selectedZip = null;
+let selectedPlantIds = new Set();
+const currentMonth = new Date().getMonth();
+
+// ===== ZIP LOOKUP =====
+function lookupZip() {
+    const zip = document.getElementById('zipInput').value.trim();
+    const result = document.getElementById('zoneResult');
+    if (!/^\d{5}$/.test(zip)) {
+        result.textContent = "Please enter a valid 5-digit zip code.";
+        result.className = "zone-result error";
+        selectedZone = null;
+        selectedZip = null;
+        updateGenerateBtn();
+        return;
+    }
+    const zone = sfZipZones[zip];
+    if (zone) {
+        selectedZone = zone;
+        selectedZip = zip;
+        result.textContent = `✓ USDA Hardiness Zone ${zone} — SF Bay Area`;
+        result.className = "zone-result success";
+    } else {
+        selectedZone = null;
+        selectedZip = null;
+        result.textContent = "Zip code not found in SF Bay Area. Please enter a Bay Area zip code.";
+        result.className = "zone-result error";
+    }
+    updateGenerateBtn();
+}
+
+// Enter key on zip input
+document.getElementById('zipInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') lookupZip();
+});
+
+// ===== PLANT SELECTOR =====
+const searchInput = document.getElementById('plantSearch');
+const dropdown = document.getElementById('plantDropdown');
+
+function renderDropdown(filter = '') {
+    const f = filter.toLowerCase();
+    const filtered = plants.filter(p => p.name.toLowerCase().includes(f) || p.type.toLowerCase().includes(f));
+    if (filtered.length === 0) {
+        dropdown.innerHTML = '<div style="padding:0.7rem 1rem;color:var(--text-light);font-size:0.9rem;">No plants found</div>';
+    } else {
+        dropdown.innerHTML = filtered.map(p => `
+            <div class="plant-option ${selectedPlantIds.has(p.id)?'selected':''}" data-id="${p.id}">
+                <span class="emoji">${p.emoji}</span>
+                <span>${p.name}</span>
+                <span class="type-tag">${p.type}</span>
+            </div>
+        `).join('');
+    }
+    dropdown.querySelectorAll('.plant-option').forEach(opt => {
+        opt.addEventListener('click', () => {
+            const id = parseInt(opt.dataset.id);
+            if (selectedPlantIds.has(id)) {
+                selectedPlantIds.delete(id);
+            } else {
+                selectedPlantIds.add(id);
+            }
+            renderDropdown(searchInput.value);
+            renderSelectedTags();
+            updateGenerateBtn();
+        });
+    });
+}
+
+function renderSelectedTags() {
+    const container = document.getElementById('selectedPlants');
+    if (selectedPlantIds.size === 0) {
+        container.innerHTML = '<span style="font-size:0.8rem;color:var(--text-light);">No plants selected yet</span>';
+        return;
+    }
+    container.innerHTML = Array.from(selectedPlantIds).map(id => {
+        const p = plants.find(pl => pl.id === id);
+        return `<span class="plant-tag">${p.emoji} ${p.name} <span class="remove" data-id="${id}">&times;</span></span>`;
+    }).join('');
+    container.querySelectorAll('.remove').forEach(btn => {
+        btn.addEventListener('click', e => {
+            e.stopPropagation();
+            selectedPlantIds.delete(parseInt(btn.dataset.id));
+            renderSelectedTags();
+            renderDropdown(searchInput.value);
+            updateGenerateBtn();
+        });
+    });
+}
+
+searchInput.addEventListener('focus', () => {
+    renderDropdown(searchInput.value);
+    dropdown.classList.add('open');
+});
+searchInput.addEventListener('input', () => {
+    renderDropdown(searchInput.value);
+    dropdown.classList.add('open');
+});
+document.addEventListener('click', e => {
+    if (!e.target.closest('.plant-selector')) {
+        dropdown.classList.remove('open');
+    }
+});
+
+function updateGenerateBtn() {
+    document.getElementById('generateBtn').disabled = !(selectedZone && selectedPlantIds.size > 0);
+}
+
+// ===== HELPER: Get adjusted months for a plant =====
+function getAdjustedMonths(p) {
+    let adjustedMonths = [...p.plantingMonths];
+    if (selectedZone === '9b') {
+        const warmCrops = ['Tomatoes','Peppers','Zucchini','Beans (Bush)','Cucumbers','Basil'];
+        if (warmCrops.includes(p.name)) {
+            adjustedMonths = adjustedMonths.map(m => (m >= 2 && m <= 5) ? Math.min(m + 1, 6) : m);
+            adjustedMonths = [...new Set(adjustedMonths)];
+        }
+    }
+    return adjustedMonths;
+}
+
+// ===== HELPER: Get transplant months (1-2 months after earliest indoor sowing for "both" location plants) =====
+function getTransplantMonths(p) {
+    if (p.location !== 'both') return [];
+    const earliest = Math.min(...p.plantingMonths.filter(m => m <= 5));
+    if (earliest > 5) return [];
+    return [Math.min(earliest + 1, 11), Math.min(earliest + 2, 11)].filter(m => m <= 11);
+}
+
+// ===== GENERATE CALENDAR =====
+function generateCalendar() {
+    if (!selectedZone || selectedPlantIds.size === 0) return;
+
+    const resultsEl = document.getElementById('results');
+    const cardsEl = document.getElementById('plantCards');
+    const badgeEl = document.getElementById('zoneBadge');
+    const statsEl = document.getElementById('summaryStats');
+    const calEl = document.getElementById('summaryCalendar');
+    const compEl = document.getElementById('companionGroups');
+
+    badgeEl.textContent = `📍 Zone ${selectedZone} · Zip ${selectedZip}`;
+
+    // Gather selected plants with adjusted data
+    const selectedPlants = Array.from(selectedPlantIds).map(id => {
+        const p = plants.find(pl => pl.id === id);
+        return { ...p, adjustedMonths: getAdjustedMonths(p), transplantMonths: getTransplantMonths(p) };
+    }).filter(Boolean);
+
+    const plantableNow = selectedPlants.filter(p => p.adjustedMonths.includes(currentMonth));
+    const vegs = selectedPlants.filter(p => p.type === 'vegetable');
+    const herbs = selectedPlants.filter(p => p.type === 'herb');
+
+    // ===== 1. SUMMARY STATS =====
+    statsEl.innerHTML = `<div class="summary-stats">
+        <div class="stat-card"><div class="stat-num">${selectedPlants.length}</div><div class="stat-label">Plants Selected</div></div>
+        <div class="stat-card"><div class="stat-num">${plantableNow.length}</div><div class="stat-label">Plantable Now</div></div>
+        <div class="stat-card"><div class="stat-num">${vegs.length}</div><div class="stat-label">Vegetables</div></div>
+        <div class="stat-card"><div class="stat-num">${herbs.length}</div><div class="stat-label">Herbs</div></div>
+    </div>`;
+
+    // ===== 2. SUMMARY GANTT CALENDAR =====
+    // Sow method labels
+    const sowLabels = {direct:'🌱 Direct sow outdoors',indoor:'🏠 Start seeds indoors',either:'🌱/🏠 Direct sow or start indoors',transplant:'🪴 Buy transplants/starts'};
+    const sowShort = {direct:'Direct sow',indoor:'Start indoors',either:'Direct or indoor',transplant:'Transplant'};
+
+    let ganttRows = selectedPlants.map(p => {
+        // For indoor-start plants, early months are "indoor" phase, later months with transplant are "transplant"
+        const indoorMonths = (p.sowMethod === 'indoor') ? p.adjustedMonths.filter(m => m <= 4) : [];
+        const directMonths = (p.sowMethod === 'direct' || p.sowMethod === 'either') ? p.adjustedMonths : [];
+        const sowMonths = (p.sowMethod === 'indoor') ? p.adjustedMonths.filter(m => m > 4) : [];
+
+        let cells = MONTHS.map((m, i) => {
+            const isIndoor = indoorMonths.includes(i);
+            const isDirect = directMonths.includes(i);
+            const isSowLate = sowMonths.includes(i);
+            const isTransplant = p.transplantMonths.includes(i);
+            const isCurrent = i === currentMonth;
+            let cls = 'gantt-bar empty';
+            let title = '';
+            if (isTransplant && !isDirect && !isIndoor && !isSowLate) {
+                cls = 'gantt-bar transplant'; title = 'Transplant outdoors';
+            }
+            if (isIndoor) { cls = 'gantt-bar indoor'; title = 'Start seeds indoors'; }
+            if (isDirect) { cls = 'gantt-bar plant'; title = 'Direct sow outdoors'; }
+            if (isSowLate) { cls = 'gantt-bar plant'; title = 'Sow/plant outdoors'; }
+            if (p.sowMethod === 'transplant' && p.adjustedMonths.includes(i)) {
+                cls = 'gantt-bar transplant'; title = 'Plant transplants';
+            }
+            if (isCurrent && cls !== 'gantt-bar empty') cls += ' current-col';
+            return `<td><div class="${cls}" title="${title}"></div></td>`;
+        }).join('');
+        return `<tr><td>${p.emoji} ${p.name} <span style="font-size:0.65rem;color:var(--text-light)">${sowShort[p.sowMethod]}</span></td>${cells}</tr>`;
+    }).join('');
+
+    calEl.innerHTML = `<div class="summary-calendar">
+        <h2>Planting Timeline — All Selected Plants</h2>
+        <p class="summary-sub">Overview of when to sow, start indoors, and transplant. Current month (${MONTHS_FULL[currentMonth]}) is highlighted.</p>
+        <table class="gantt-table">
+            <thead><tr>
+                <th>Plant</th>
+                ${MONTHS.map((m, i) => `<th class="${i === currentMonth ? 'current-month' : ''}">${m}</th>`).join('')}
+            </tr></thead>
+            <tbody>${ganttRows}</tbody>
+        </table>
+        <div class="gantt-legend">
+            <div class="gantt-legend-item"><div class="gantt-legend-swatch" style="background:var(--green)"></div> Direct Sow Outdoors</div>
+            <div class="gantt-legend-item"><div class="gantt-legend-swatch" style="background:var(--yellow)"></div> Start Seeds Indoors</div>
+            <div class="gantt-legend-item"><div class="gantt-legend-swatch" style="background:var(--blue)"></div> Transplant Outdoors</div>
+            <div class="gantt-legend-item"><div class="gantt-legend-swatch" style="background:var(--green);outline:2px solid var(--green-dark);outline-offset:-1px"></div> Current Month</div>
+        </div>
+    </div>`;
+
+    // ===== 3. COMPANION PLANTING GROUPS (Garden Bed Layout) =====
+    // Helper: check if plant A lists plant B as a good companion
+    function isGoodCompanion(a, b) {
+        return a.companions.good.some(c => {
+            const cl = c.toLowerCase(), bn = b.name.toLowerCase();
+            return bn.includes(cl) || cl.includes(bn);
+        });
+    }
+    function isBadCompanion(a, b) {
+        return a.companions.bad.some(c => {
+            const cl = c.toLowerCase(), bn = b.name.toLowerCase();
+            return bn.includes(cl) || cl.includes(bn);
+        });
+    }
+
+    // Build compatibility score matrix between all selected plants
+    // +2 = mutual good, +1 = one-way good, -3 = any bad, 0 = neutral
+    const n = selectedPlants.length;
+    const compat = Array.from({length: n}, () => Array(n).fill(0));
+    for (let i = 0; i < n; i++) {
+        for (let j = i + 1; j < n; j++) {
+            const a = selectedPlants[i], b = selectedPlants[j];
+            const aGoodB = isGoodCompanion(a, b);
+            const bGoodA = isGoodCompanion(b, a);
+            const aBadB = isBadCompanion(a, b);
+            const bBadA = isBadCompanion(b, a);
+            if (aBadB || bBadA) {
+                compat[i][j] = compat[j][i] = -3;
+            } else if (aGoodB && bGoodA) {
+                compat[i][j] = compat[j][i] = 2;
+            } else if (aGoodB || bGoodA) {
+                compat[i][j] = compat[j][i] = 1;
+            }
+        }
+    }
+
+    // Also compute shared planting month overlap
+    function monthOverlap(a, b) {
+        return a.adjustedMonths.filter(m => b.adjustedMonths.includes(m)).length;
+    }
+
+    // Greedy bed assignment: place each plant in the best existing bed, or start a new one
+    // A plant fits a bed if it has NO conflicts with any bed member AND has at least one good companion in the bed
+    const beds = []; // each bed = array of indices
+    const plantBed = Array(n).fill(-1);
+
+    // Sort plants by number of good companions (most connected first) for better grouping
+    const sortedIndices = Array.from({length: n}, (_, i) => i)
+        .sort((a, b) => {
+            const aScore = compat[a].reduce((s, v) => s + (v > 0 ? v : 0), 0);
+            const bScore = compat[b].reduce((s, v) => s + (v > 0 ? v : 0), 0);
+            return bScore - aScore;
+        });
+
+    for (const idx of sortedIndices) {
+        let bestBed = -1, bestScore = -Infinity;
+        for (let b = 0; b < beds.length; b++) {
+            // Check no conflicts with any member
+            const hasConflict = beds[b].some(m => compat[idx][m] < 0);
+            if (hasConflict) continue;
+            // Score = sum of compatibility + month overlap bonus
+            let score = beds[b].reduce((s, m) => s + compat[idx][m] + monthOverlap(selectedPlants[idx], selectedPlants[m]) * 0.5, 0);
+            // Prefer beds where plant has at least one good companion
+            const hasGood = beds[b].some(m => compat[idx][m] > 0);
+            if (hasGood) score += 5;
+            // HARD CAP: max 4 plants per bed
+            if (beds[b].length >= 4) continue;
+            if (score > bestScore) { bestScore = score; bestBed = b; }
+        }
+        // Only join a bed if there's a positive relationship
+        if (bestBed >= 0 && bestScore > 0) {
+            beds[bestBed].push(idx);
+            plantBed[idx] = bestBed;
+        } else {
+            plantBed[idx] = beds.length;
+            beds.push([idx]);
+        }
+    }
+
+    // Find all conflicts among selected plants
+    const conflicts = [];
+    for (let i = 0; i < n; i++) {
+        for (let j = i + 1; j < n; j++) {
+            if (compat[i][j] < 0) {
+                conflicts.push({
+                    a: selectedPlants[i].name, aEmoji: selectedPlants[i].emoji,
+                    b: selectedPlants[j].name, bEmoji: selectedPlants[j].emoji
+                });
+            }
+        }
+    }
+
+    // Bed name themes — numbered to allow duplicates
+    const bedBaseNames = ['Sunny Bed', 'Herb Corner', 'Root Bed', 'Warm Bed', 'Greens Bed', 'Legume Bed', 'Mixed Bed', 'Container Bed', 'Shade Bed', 'Border Bed'];
+    const bedEmojis = ['🌻','🌿','🥕','🍅','🥬','🫘','🌸','🪴','☁️','🌱'];
+    // Generate unique bed names with numbers if needed
+    const bedNames = beds.map((_, idx) => {
+        const base = bedBaseNames[idx % bedBaseNames.length];
+        const emoji = bedEmojis[idx % bedEmojis.length];
+        const sameNameCount = beds.slice(0, idx).filter((_, j) => j % bedBaseNames.length === idx % bedBaseNames.length).length;
+        const num = beds.length > bedBaseNames.length ? ` ${sameNameCount + 1}` : '';
+        return `${emoji} ${base}${num}`;
+    });
+
+    let groupCards = beds.map((bed, idx) => {
+        const bedPlants = bed.map(i => selectedPlants[i]);
+        const plantPills = bedPlants.map(p => `<span class="cg-plant-pill">${p.emoji} ${p.name}</span>`).join('');
+
+        // Find shared planting months
+        const sharedMonths = MONTHS.map((m, i) => bedPlants.every(p => p.adjustedMonths.includes(i)) ? m : null).filter(Boolean);
+
+        // Build relationship notes
+        let relationships = [];
+        for (let i = 0; i < bed.length; i++) {
+            for (let j = i + 1; j < bed.length; j++) {
+                const a = bedPlants[i], b = bedPlants[j];
+                if (compat[bed[i]][bed[j]] === 2) {
+                    relationships.push(`${a.emoji} ${a.name} ↔ ${b.emoji} ${b.name}: mutual companions`);
+                } else if (compat[bed[i]][bed[j]] === 1) {
+                    if (isGoodCompanion(a, b)) relationships.push(`${a.emoji} ${a.name} benefits ${b.emoji} ${b.name}`);
+                    else relationships.push(`${b.emoji} ${b.name} benefits ${a.emoji} ${a.name}`);
+                }
+            }
+        }
+
+        const bedLabel = bedNames[idx % bedNames.length];
+        const seasonNote = sharedMonths.length > 0
+            ? `<strong>Plant together in:</strong> ${sharedMonths.join(', ')}`
+            : 'Stagger planting — different planting windows.';
+        const relHtml = relationships.length > 0
+            ? `<div style="margin-top:0.5rem;font-size:0.78rem;color:var(--text);">${relationships.map(r => `<div style="padding:0.15rem 0;">• ${r}</div>`).join('')}</div>`
+            : '';
+
+        return `<div class="cg-card">
+            <h4>${bedLabel}${bed.length === 1 ? ' (Solo)' : ''}</h4>
+            <div class="cg-plants">${plantPills}</div>
+            <div class="cg-note">${seasonNote}</div>
+            ${relHtml}
+        </div>`;
+    }).join('');
+
+    let warningsHtml = '';
+    if (conflicts.length > 0) {
+        warningsHtml = `<div class="cg-warnings">
+            <h4>⚠️ Keep These Apart — Do Not Plant in Same Bed</h4>
+            <ul>${conflicts.map(c => `<li>${c.aEmoji} <strong>${c.a}</strong> &amp; ${c.bEmoji} <strong>${c.b}</strong> — avoid planting near each other</li>`).join('')}</ul>
+        </div>`;
+    }
+
+    compEl.innerHTML = `<div class="companion-groups">
+        <h2>Suggested Garden Bed Layout</h2>
+        <p class="cg-sub">Your plants organized into compatible garden beds based on companion relationships and shared planting seasons. Plants in the same bed benefit each other and won't compete or cause harm.</p>
+        <div class="cg-grid">${groupCards}</div>
+        ${warningsHtml}
+    </div>`;
+
+    // ===== 3b. COMPANION FLOWER RECOMMENDATIONS =====
+    const flowerDb = [
+        {name:"Marigolds",emoji:"🌼",benefits:"Repel aphids, whiteflies, and nematodes. Attract pollinators.",goodFor:["Tomatoes","Peppers","Zucchini","Beans (Bush)","Cucumbers","Potatoes","Squash"],plantMonths:[2,3,4,5,6,7,8]},
+        {name:"Nasturtiums",emoji:"🌺",benefits:"Trap crop for aphids. Edible flowers. Repel squash bugs and beetles.",goodFor:["Zucchini","Cucumbers","Beans (Bush)","Cabbage","Broccoli","Kale","Radishes"],plantMonths:[3,4,5,6,7]},
+        {name:"Sunflowers",emoji:"🌻",benefits:"Attract pollinators and beneficial insects. Provide shade for cool-season crops.",goodFor:["Cucumbers","Beans (Bush)","Peas","Zucchini","Lettuce","Corn"],plantMonths:[3,4,5]},
+        {name:"Borage",emoji:"💙",benefits:"Attracts bees. Deters tomato hornworms. Adds trace minerals to soil.",goodFor:["Tomatoes","Strawberries","Zucchini","Cucumbers","Beans (Bush)"],plantMonths:[2,3,4,5,8,9]},
+        {name:"Calendula",emoji:"🟠",benefits:"Attracts beneficial insects. Repels asparagus beetles and tomato hornworms.",goodFor:["Tomatoes","Peppers","Carrots","Lettuce","Spinach","Broccoli"],plantMonths:[2,3,4,8,9]},
+        {name:"Sweet Alyssum",emoji:"🤍",benefits:"Ground cover that attracts hoverflies (aphid predators). Suppresses weeds.",goodFor:["Lettuce","Carrots","Radishes","Spinach","Kale","Chard","Broccoli","Potatoes"],plantMonths:[2,3,4,5,8,9]},
+        {name:"Chamomile",emoji:"🌼",benefits:"Improves flavor of nearby herbs. Attracts beneficial wasps. Antifungal properties.",goodFor:["Basil","Oregano","Mint","Cabbage","Onions","Cucumbers"],plantMonths:[2,3,4,8,9]},
+        {name:"Zinnias",emoji:"🌸",benefits:"Attract pollinators and ladybugs. Great cut flowers.",goodFor:["Tomatoes","Peppers","Zucchini","Cucumbers","Beans (Bush)"],plantMonths:[3,4,5,6]},
+        {name:"Lavender (English)",emoji:"💜",benefits:"Repels fleas, moths, and mosquitoes. Attracts pollinators.",goodFor:["Rosemary","Thyme","Sage","Oregano","Carrots"],plantMonths:[3,4,8,9]},
+    ];
+
+    // Find best flowers for selected plants
+    const selectedNames = selectedPlants.map(p => p.name);
+    const flowerScores = flowerDb.map(f => {
+        const matchCount = f.goodFor.filter(g => selectedNames.some(s => s.toLowerCase().includes(g.toLowerCase()) || g.toLowerCase().includes(s.toLowerCase()))).length;
+        const matchedPlants = f.goodFor.filter(g => selectedNames.some(s => s.toLowerCase().includes(g.toLowerCase()) || g.toLowerCase().includes(s.toLowerCase())));
+        return {...f, matchCount, matchedPlants};
+    }).filter(f => f.matchCount > 0).sort((a,b) => b.matchCount - a.matchCount);
+
+    const topFlowers = flowerScores.slice(0, 3);
+    const flowersEl = document.getElementById('companionFlowers');
+
+    if (topFlowers.length > 0) {
+        flowersEl.innerHTML = `<div class="companion-groups">
+            <h2>Recommended Companion Flowers</h2>
+            <p class="cg-sub">These flowers benefit your selected plants by attracting pollinators, repelling pests, and improving growth. Plant them alongside your vegetables and herbs.</p>
+            <div class="cg-grid">${topFlowers.map(f => `<div class="cg-card" style="border-left-color:var(--pink)">
+                <h4>${f.emoji} ${f.name}</h4>
+                <div class="cg-note" style="margin-bottom:0.5rem"><strong>Benefits:</strong> ${f.benefits}</div>
+                <div class="cg-note"><strong>Helps your:</strong> ${f.matchedPlants.join(', ')}</div>
+                <div class="cg-note" style="margin-top:0.4rem"><strong>Plant in:</strong> ${f.plantMonths.map(m => MONTHS[m]).join(', ')}</div>
+            </div>`).join('')}</div>
+        </div>`;
+    } else {
+        flowersEl.innerHTML = '';
+    }
+
+    // ===== 4. INDIVIDUAL PLANT DETAIL CARDS =====
+    let html = '';
+    selectedPlants.forEach(p => {
+        const isPlantable = p.adjustedMonths.includes(currentMonth);
+        const transplantInfo = p.transplantMonths.length > 0
+            ? `<div class="info-tile"><div class="tile-icon" style="background:var(--blue)">🔄</div><div class="tile-label">Transplant Outdoors</div><div class="tile-value">${p.transplantMonths.map(m => MONTHS_FULL[m]).join(' – ')}</div><div class="tile-sub">Move seedlings outside after hardening off</div></div>`
+            : '';
+
+        html += `
+        <div class="plant-detail ${isPlantable ? 'open' : ''}" id="plant-${p.id}">
+            <div class="plant-detail-header" onclick="togglePlant(${p.id})">
+                <h3>${p.emoji} ${p.name} ${isPlantable ? '<span style="font-size:0.75rem;background:var(--green);padding:0.15rem 0.5rem;border-radius:10px;">Plantable now!</span>' : ''}</h3>
+                <div class="tags">
+                    <span class="tag-pill ${p.type === 'herb' ? 'herb' : 'veg'}">${p.type}</span>
+                    <span class="tag-pill ${p.location}">${p.location === 'both' ? 'indoor/outdoor' : p.location}</span>
+                    <span class="chevron">▼</span>
+                </div>
+            </div>
+            <div class="plant-detail-body">
+                <div class="calendar-section">
+                    <h4>Planting Calendar</h4>
+                    <div class="month-bar">
+                        ${MONTHS.map((m, i) => {
+                            let cls = 'month-cell';
+                            if (p.adjustedMonths.includes(i)) cls += ' active';
+                            if (i === currentMonth) cls += ' current';
+                            return `<div class="${cls}">${m}</div>`;
+                        }).join('')}
+                    </div>
+                    <p style="font-size:0.75rem;color:var(--text-light);margin-top:0.3rem;">
+                        Green = good planting months · Outlined = current month (${MONTHS_FULL[currentMonth]})
+                    </p>
+                </div>
+
+                <div class="info-grid">
+                    <div class="info-tile"><div class="tile-icon" style="background:var(--mint)">🌾</div><div class="tile-label">How to Start</div><div class="tile-value">${sowLabels[p.sowMethod]}</div><div class="tile-sub">${p.sowMethod==='indoor'?'Sow indoors 6–8 weeks before transplanting':p.sowMethod==='direct'?'Sow seeds directly in garden soil':p.sowMethod==='transplant'?'Buy starts from nursery — easier than seed':'Can start indoors or direct sow outdoors'}</div></div>
+                    <div class="info-tile"><div class="tile-icon germ">🌱</div><div class="tile-label">Germination</div><div class="tile-value">${p.germination}</div><div class="tile-sub">Temp: ${p.germTemp}</div></div>
+                    <div class="info-tile"><div class="tile-icon water">💧</div><div class="tile-label">Watering</div><div class="tile-value">${p.watering}</div><div class="tile-sub">${p.waterFreq}</div></div>
+                    <div class="info-tile"><div class="tile-icon fert">🧪</div><div class="tile-label">Fertilizer</div><div class="tile-value">${p.fertilizer}</div><div class="tile-sub">${p.fertFreq} · ${p.fertAmt}</div></div>
+                    <div class="info-tile"><div class="tile-icon harv">🫛</div><div class="tile-label">Days to Harvest</div><div class="tile-value">${p.daysToHarvest}</div></div>
+                    <div class="info-tile"><div class="tile-icon sun">☀️</div><div class="tile-label">Sun Needs</div><div class="tile-value">${p.sun}</div></div>
+                    <div class="info-tile"><div class="tile-icon space">📏</div><div class="tile-label">Spacing</div><div class="tile-value">${p.spacing}</div></div>
+                    ${transplantInfo}
+                </div>
+
+                <div class="section-label">Companion Planting</div>
+                <div class="companions-row">
+                    <div class="comp-box good"><h5>✅ Good Companions</h5><ul>${p.companions.good.map(c => `<li>• ${c}</li>`).join('')}</ul></div>
+                    <div class="comp-box bad"><h5>❌ Avoid Planting With</h5><ul>${p.companions.bad.map(c => `<li>• ${c}</li>`).join('')}</ul></div>
+                </div>
+
+                <div class="tips-section">
+                    <h4>Growing Tips</h4>
+                    <ul class="tip-list">${p.tips.map(t => `<li>${t}</li>`).join('')}</ul>
+                    <div class="sf-note">${p.sfNote}</div>
+                </div>
+            </div>
+        </div>`;
+    });
+
+    cardsEl.innerHTML = html;
+    resultsEl.classList.add('visible');
+    resultsEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function togglePlant(id) {
+    document.getElementById(`plant-${id}`).classList.toggle('open');
+}
+
+// ===== INIT =====
+renderSelectedTags();
+</script>
+
+</body>
+</html>
